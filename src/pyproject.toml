@@ -1,7 +1,7 @@
 [project]
-name = "template-pilot-ai-python"
+name = "pilot-muse-glimmer-1.5"
 version = "0.1.0"
-description = "GitHub template for an AI pilot in Python: LangGraph on a ChatGPT subscription or NVIDIA NIM"
+description = "serving Meta Muse Glimmer 1.5 with vLLM (2x RTX 6000 Ada / Colab) and LangChain DeepAgents CLI"
 requires-python = ">=3.12,<3.16"
 dependencies = [
     "aiohttp>=3.9",

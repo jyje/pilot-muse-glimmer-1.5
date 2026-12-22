@@ -44,7 +44,7 @@ jobs:
           mkdir -p artifacts
           {
             uv run --locked --python "${{ matrix.python-version }}" python --version
-            uv run --locked --python "${{ matrix.python-version }}" pytest -v --log-cli-level=INFO tests/test_case01_hello.py
+            uv run --locked --python "${{ matrix.python-version }}" pytest -v --log-cli-level=INFO tests/test_case01_vllm_serving.py
           } 2>&1 | tee artifacts/fake-llm-dag.log
       - name: Upload DAG logs
         if: always()
@@ -55,8 +55,8 @@ jobs:
           retention-days: 30
       - run: uv run --locked --python "${{ matrix.python-version }}" pytest
       - name: Coverage report
-        if: matrix.python-version == '3.13'
-        run: uv run --locked --python "${{ matrix.python-version }}" --with pytest-cov pytest --cov=pilot_kit --cov=case01_hello --cov=doctor --cov-branch --cov-report=term-missing
+        if: matrix.python-version == '3.12'
+        run: uv run --locked --python "${{ matrix.python-version }}" --with pytest-cov pytest --cov=pilot_kit --cov=case01_vllm_serving --cov=case02_deepagents_harness --cov=doctor --cov-branch --cov-report=term-missing
 
   extras:
     runs-on: ubuntu-latest
@@ -73,7 +73,7 @@ jobs:
           version: "latest-known"
           require-checksums: true
           working-directory: src
-          python-version: "3.13"
-      - run: uv sync --locked --python "3.13" --extra deepagents --extra studio --extra notebook
+          python-version: "3.12"
+      - run: uv sync --locked --python "3.12" --extra deepagents --extra studio --extra notebook
       - name: Smoke test optional extras imports
-        run: uv run --no-sync --python "3.13" python -c "import deepagents, langgraph_cli, ipykernel, nbconvert, nbformat; print('extras ok')"
+        run: uv run --no-sync --python "3.12" python -c "import deepagents, langgraph_cli, ipykernel, nbconvert, nbformat; print('extras ok')"

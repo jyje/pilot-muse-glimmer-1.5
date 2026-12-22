@@ -3557,7 +3557,7 @@ wheels = [
 ]
 
 [[package]]
-name = "template-pilot-ai-python"
+name = "pilot-muse-glimmer-1.5"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
