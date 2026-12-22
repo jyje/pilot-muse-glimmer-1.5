@@ -724,7 +724,7 @@ wheels = [
 
 [[package]]
 name = "deepagents"
-version = "0.7.49"
+version = "0.7.53"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "langchain" },
@@ -736,9 +736,9 @@ dependencies = [
     { name = "packaging" },
     { name = "wcmatch" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ea/b7/609493bd81f371fea62180b55de8d4efaba4ca071c1c509791b11edb9881/deepagents-0.7.49.tar.gz", hash = "sha256:c72959880674859a5ca0b3a7f6c721021c5c641aecb457857a2768bd7834f2fe", size = 362296, upload-time = "2026-12-10T20:29:16.784Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b4/76/0196aed952756eafa3de1a9396b3407d17215d0ab49be98bcbdb1076bc20/deepagents-0.7.53.tar.gz", hash = "sha256:cb3bfe77fb450c1d4fd1b613393478946690729bb27538504279d3d462a18933", size = 365707, upload-time = "2026-12-14T23:58:45.664Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e8/83/0baece4bef7d81afb899567ac6e84725c5665b0614112a145885b2aa990d/deepagents-0.7.49-py3-none-any.whl", hash = "sha256:f98fc31fcba7ddedbe26a297793a7226e29f313d1e00630555ecf81c3762b9fb", size = 395706, upload-time = "2026-12-10T20:29:15.423Z" },
+    { url = "https://files.pythonhosted.org/packages/d9/43/09bd18bcf5d4a02c70b570b1f8cdaabe75223cefc7e39beba3e44901000c/deepagents-0.7.53-py3-none-any.whl", hash = "sha256:4c8010a960a0b916df27658774270ce2d4ce96aebbb1f561742dbea7c283d9a7", size = 399180, upload-time = "2026-12-14T23:58:44.173Z" },
 ]
 
 [[package]]
@@ -2644,6 +2644,74 @@ wheels = [
 ]
 
 [[package]]
+name = "pilot-muse-glimmer-1-5"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "aiohttp" },
+    { name = "httpx" },
+    { name = "langchain-nvidia-ai-endpoints" },
+    { name = "langchain-openai" },
+    { name = "langgraph" },
+    { name = "openai" },
+    { name = "python-dotenv" },
+    { name = "requests" },
+]
+
+[package.optional-dependencies]
+deepagents = [
+    { name = "deepagents" },
+]
+notebook = [
+    { name = "ipykernel" },
+    { name = "jupyter" },
+    { name = "nbconvert" },
+    { name = "nbformat" },
+]
+studio = [
+    { name = "langgraph-cli", extra = ["inmem"] },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "httpx2" },
+    { name = "nbformat" },
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+    { name = "ruff" },
+    { name = "ty" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "aiohttp", specifier = ">=3.9" },
+    { name = "deepagents", marker = "extra == 'deepagents'", specifier = ">=0.7.15" },
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "ipykernel", marker = "extra == 'notebook'", specifier = ">=6.29.0" },
+    { name = "jupyter", marker = "extra == 'notebook'", specifier = ">=1.1.0" },
+    { name = "langchain-nvidia-ai-endpoints", specifier = ">=1.4.3" },
+    { name = "langchain-openai", specifier = ">=1.6.2" },
+    { name = "langgraph", specifier = ">=1.2.11" },
+    { name = "langgraph-cli", extras = ["inmem"], marker = "extra == 'studio'", specifier = ">=0.4.0" },
+    { name = "nbconvert", marker = "extra == 'notebook'", specifier = ">=7.16.0" },
+    { name = "nbformat", marker = "extra == 'notebook'", specifier = ">=5.10.0" },
+    { name = "openai", specifier = ">=3.26.0" },
+    { name = "python-dotenv", specifier = ">=1.2.3" },
+    { name = "requests", specifier = ">=2.31" },
+]
+provides-extras = ["deepagents", "studio", "notebook"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "httpx2", specifier = ">=2.0.0" },
+    { name = "nbformat", specifier = ">=5.11.1" },
+    { name = "pytest", specifier = ">=8.0.0" },
+    { name = "pytest-asyncio", specifier = ">=0.23.0" },
+    { name = "ruff", specifier = ">=0.6.0" },
+    { name = "ty", specifier = ">=0.0.82" },
+]
+
+[[package]]
 name = "platformdirs"
 version = "4.11.11"
 source = { registry = "https://pypi.org/simple" }
@@ -3554,74 +3622,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/ef/52/9ba0f43b686e7f3ddfeaa78ac3af750292662284b3661e91ad5494f21dbc/structlog-25.5.0.tar.gz", hash = "sha256:098522a3bebed9153d4570c6d0288abf80a031dfdb2048d59a49e9dc2190fc98", size = 1460830, upload-time = "2025-10-27T08:28:23.028Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a8/45/a132b9074aa18e799b891b91ad72133c98d8042c70f6240e4c5f9dabee2f/structlog-25.5.0-py3-none-any.whl", hash = "sha256:a8453e9b9e636ec59bd9e79bbd4a72f025981b3ba0f5837aebf48f02f37a7f9f", size = 72510, upload-time = "2025-10-27T08:28:21.535Z" },
-]
-
-[[package]]
-name = "pilot-muse-glimmer-1.5"
-version = "0.1.0"
-source = { virtual = "." }
-dependencies = [
-    { name = "aiohttp" },
-    { name = "httpx" },
-    { name = "langchain-nvidia-ai-endpoints" },
-    { name = "langchain-openai" },
-    { name = "langgraph" },
-    { name = "openai" },
-    { name = "python-dotenv" },
-    { name = "requests" },
-]
-
-[package.optional-dependencies]
-deepagents = [
-    { name = "deepagents" },
-]
-notebook = [
-    { name = "ipykernel" },
-    { name = "jupyter" },
-    { name = "nbconvert" },
-    { name = "nbformat" },
-]
-studio = [
-    { name = "langgraph-cli", extra = ["inmem"] },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "httpx2" },
-    { name = "nbformat" },
-    { name = "pytest" },
-    { name = "pytest-asyncio" },
-    { name = "ruff" },
-    { name = "ty" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "aiohttp", specifier = ">=3.9" },
-    { name = "deepagents", marker = "extra == 'deepagents'", specifier = ">=0.7.15" },
-    { name = "httpx", specifier = ">=0.27" },
-    { name = "ipykernel", marker = "extra == 'notebook'", specifier = ">=6.29.0" },
-    { name = "jupyter", marker = "extra == 'notebook'", specifier = ">=1.1.0" },
-    { name = "langchain-nvidia-ai-endpoints", specifier = ">=1.4.3" },
-    { name = "langchain-openai", specifier = ">=1.6.2" },
-    { name = "langgraph", specifier = ">=1.2.11" },
-    { name = "langgraph-cli", extras = ["inmem"], marker = "extra == 'studio'", specifier = ">=0.4.0" },
-    { name = "nbconvert", marker = "extra == 'notebook'", specifier = ">=7.16.0" },
-    { name = "nbformat", marker = "extra == 'notebook'", specifier = ">=5.10.0" },
-    { name = "openai", specifier = ">=3.26.0" },
-    { name = "python-dotenv", specifier = ">=1.2.3" },
-    { name = "requests", specifier = ">=2.31" },
-]
-provides-extras = ["deepagents", "studio", "notebook"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "httpx2", specifier = ">=2.0.0" },
-    { name = "nbformat", specifier = ">=5.11.1" },
-    { name = "pytest", specifier = ">=8.0.0" },
-    { name = "pytest-asyncio", specifier = ">=0.23.0" },
-    { name = "ruff", specifier = ">=0.6.0" },
-    { name = "ty", specifier = ">=0.0.82" },
 ]
 
 [[package]]
