@@ -78,14 +78,26 @@ uv run python -m case02_deepagents_harness.main --write-config --run \
   --prompt "Create fizzbuzz.py and verify it with Python assertions."
 ```
 
-### 3. Google Colab 내부 올인원 실행 (vLLM + DeepAgents CLI)
+### 3. Google Colab (선택 사항 — 유사 스펙 런타임 확보 시 진행 가능)
 
-상단 **Open In Colab** 배지 또는 [`src/notebooks/01-colab-vllm-deepagents.ipynb`](src/notebooks/01-colab-vllm-deepagents.ipynb)을 열어 실행합니다.
+유사 스펙 GPU 런타임(G4 96 GB / H100 80 GB / A100 80 GB)을 사용할 수 있다면 상단 **Open In Colab** 배지 또는 [`src/notebooks/01-colab-vllm-deepagents.ipynb`](src/notebooks/01-colab-vllm-deepagents.ipynb)로도 동일하게 실행할 수 있습니다.
 
-1. `nvidia-smi`로 Colab GPU를 자동 감지해 `colab-g4-nvfp4`, `colab-h100-80gb`, `colab-a100-80gb` 중 최적 프로파일을 선택합니다.
+1. `nvidia-smi`로 Colab GPU를 자동 감지해 최적 프로파일을 선택합니다.
 2. vLLM nightly(`https://wheels.vllm.ai/nightly`)와 `deepagents-code`(`dcode`)를 설치합니다.
 3. 백그라운드로 `vllm serve`를 `127.0.0.1:8000`에 띄우고 `/health` 준비를 대기합니다.
 4. `~/.deepagents/config.toml`을 생성한 뒤 `/content/deepagents-sandbox`에서 `dcode -n "..." --json`을 실행합니다.
+
+### 4. 부록 — 사내 NVIDIA Run:ai Workspace (vLLM + VS Code Web + Nginx)
+
+사내 **NVIDIA Run:ai** 클러스터의 **RTX 6000 Ada 2장** 환경에서는 [`runai/`](runai/) 템플릿으로 `vllm/vllm-openai:muse-glimmer-15` 이미지에 **VS Code Web(`code-server`)**, **Nginx 단일 포트 프록시(`:8888` → `/` VS Code, `/v1/` vLLM SSE API, `/health`)**, **`dcode`**를 한 번에 패키징해 웹에서 바로 실행할 수 있습니다.
+
+```bash
+docker build -f runai/Dockerfile -t registry.internal/ai/vllm-muse-glimmer-vscode:1.5 .
+docker push registry.internal/ai/vllm-muse-glimmer-vscode:1.5
+PROJECT=my-project IMAGE=registry.internal/ai/vllm-muse-glimmer-vscode:1.5 ./runai/submit-workspace.sh
+```
+
+Workspace YAML 템플릿, Host-based vs. Path-based 라우팅, 사내 권장 유즈케이스는 [부록: NVIDIA Run:ai Workspace 가이드](docs/04-runai-workspace-appendix-ko.md)를 참고하세요.
 
 ## 문서
 
@@ -94,6 +106,7 @@ uv run python -m case02_deepagents_harness.main --write-config --run \
 | [하드웨어 프로파일](docs/01-hardware-profiles-ko.md) ([English](docs/01-hardware-profiles.md)) | RTX 6000 Ada 2장 PCIe No-NVLink 분석 및 Colab 유사 스펙 매핑 |
 | [vLLM 서빙 레시피](docs/02-vllm-serving-ko.md) ([English](docs/02-vllm-serving.md)) | Docker/네이티브 플래그, FP8 KV 캐시, DFlash-2, NCCL P2P 트러블슈팅 |
 | [Colab DeepAgents 하네스](docs/03-deepagents-colab-harness-ko.md) ([English](docs/03-deepagents-colab-harness.md)) | `~/.deepagents/config.toml`, `dcode -n --json`, Colab 운영 주의사항 |
+| [부록: NVIDIA Run:ai Workspace](docs/04-runai-workspace-appendix-ko.md) ([English](docs/04-runai-workspace-appendix.md)) | `vllm` + VS Code Web(`code-server`) + Nginx `:8888` 프록시, YAML/CLI 템플릿 및 사내 유즈케이스 |
 
 에이전트 컨텍스트: [AGENTS.md](AGENTS.md) · 목표: [GOAL.md](GOAL.md) · 진행 계획: [PLAN.md](PLAN.md)
 

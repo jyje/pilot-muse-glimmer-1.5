@@ -78,14 +78,26 @@ uv run python -m case02_deepagents_harness.main --write-config --run \
   --prompt "Create fizzbuzz.py and verify it with Python assertions."
 ```
 
-### 3. Google Colab (Serving + DeepAgents CLI in One Runtime)
+### 3. Google Colab (Optional — Runnable on Comparable High-VRAM Runtimes)
 
-Open [`src/notebooks/01-colab-vllm-deepagents.ipynb`](src/notebooks/01-colab-vllm-deepagents.ipynb) directly in Google Colab via the badge above. The notebook:
+The same workflow can also run inside Google Colab using [`src/notebooks/01-colab-vllm-deepagents.ipynb`](src/notebooks/01-colab-vllm-deepagents.ipynb) (via the **Open In Colab** badge above) whenever a comparable GPU runtime (G4 96 GB / H100 80 GB / A100 80 GB) is available:
 
 1. Auto-detects the Colab GPU (`nvidia-smi`) and selects `colab-g4-nvfp4`, `colab-h100-80gb`, `colab-a100-80gb`, or warns to use the `colab-l4-gguf` fallback.
 2. Installs vLLM nightly (`https://wheels.vllm.ai/nightly`) and `deepagents-code` (`dcode`).
 3. Starts `vllm serve` in the background on `127.0.0.1:8000` and waits for `/health`.
 4. Writes `~/.deepagents/config.toml` and runs `dcode -n "..." --json` inside `/content/deepagents-sandbox`.
+
+### 4. Appendix — NVIDIA Run:ai Workspace (vLLM + VS Code Web + Nginx)
+
+For on-prem / enterprise **NVIDIA Run:ai** clusters with **2x RTX 6000 Ada**, [`runai/`](runai/) packages a single custom image (`vllm/vllm-openai:muse-glimmer-15` + `code-server` + `nginx` + `dcode`) behind a single unprivileged proxy port (`:8888` → `/` VS Code Web, `/v1/` vLLM SSE API, `/health`):
+
+```bash
+docker build -f runai/Dockerfile -t registry.internal/ai/vllm-muse-glimmer-vscode:1.5 .
+docker push registry.internal/ai/vllm-muse-glimmer-vscode:1.5
+PROJECT=my-project IMAGE=registry.internal/ai/vllm-muse-glimmer-vscode:1.5 ./runai/submit-workspace.sh
+```
+
+See [Appendix: NVIDIA Run:ai Workspace](docs/04-runai-workspace-appendix.md) for the Workspace YAML template, Host-based vs. Path-based routing notes, and team deployment use cases.
 
 ## Cases & Verification
 
@@ -102,6 +114,7 @@ Open [`src/notebooks/01-colab-vllm-deepagents.ipynb`](src/notebooks/01-colab-vll
 | [Hardware profiles](docs/01-hardware-profiles.md) ([한국어](docs/01-hardware-profiles-ko.md)) | 2x RTX 6000 Ada PCIe No-NVLink analysis & Colab GPU parity |
 | [vLLM serving recipes](docs/02-vllm-serving.md) ([한국어](docs/02-vllm-serving-ko.md)) | Docker/native flags, FP8 KV cache, DFlash-2, NCCL P2P troubleshooting |
 | [DeepAgents CLI in Colab](docs/03-deepagents-colab-harness.md) ([한국어](docs/03-deepagents-colab-harness-ko.md)) | `~/.deepagents/config.toml`, `dcode -n --json`, and Colab runtime caveats |
+| [Appendix: NVIDIA Run:ai Workspace](docs/04-runai-workspace-appendix.md) ([한국어](docs/04-runai-workspace-appendix-ko.md)) | `vllm` + VS Code Web (`code-server`) + Nginx `:8888` proxy, YAML/CLI templates, and enterprise use cases |
 
 Agent context: [AGENTS.md](AGENTS.md) · Scope: [GOAL.md](GOAL.md) · Progress: [PLAN.md](PLAN.md)
 

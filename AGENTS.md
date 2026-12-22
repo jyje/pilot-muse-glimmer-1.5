@@ -15,7 +15,8 @@ Serve **Meta Muse Glimmer 1.5 (30B)** via vLLM with a hardware baseline of **2x 
 
 ```
 .claude/skills/            skills (real files); .agents is a symlink to .claude
-docs/                      EN + KO technical guides with Mermaid diagrams
+docs/                      EN + KO technical guides with Mermaid diagrams (incl. Run:ai appendix)
+runai/                     NVIDIA Run:ai Dockerfile (vLLM + code-server + Nginx + dcode), nginx.conf, YAML & CLI templates
 scripts/                   host scripts for 2x RTX 6000 Ada (PCIe topo check, Docker/native vLLM)
 src/                       uv app, Python 3.12
   pilot_kit/               env, llm factory (vllm/openai/nim), retry, vllm_profiles, vllm_gateway, deepagents_config

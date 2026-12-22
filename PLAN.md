@@ -31,5 +31,6 @@ Build a reproducible pilot repository under `jyje/pilot-muse-glimmer-1.5` that s
 ### Verification & Documentation
 - [x] Write English and Korean READMEs (`README.md`, `README-ko.md`) and guides in `docs/` | `📄 docs(pilot): add serving and Colab DeepAgents guides`
 - [x] Run `ruff check`, `ruff format --check`, `ty check`, and `pytest` (including offline notebook checks) | `✅ test(quality): verify lint, type checks, and offline tests`
-- [ ] Execute `01-colab-vllm-deepagents.ipynb` live on Google Colab (G4 96 GB or A100/H100 80 GB), capture reasoning/tool-call & `dcode -n` results, and flip `metadata.pilot.kind` to `result` | `✅ test(colab): record live vLLM and DeepAgents harness results`
-- [ ] Run `scripts/check_pcie_topo.sh` and `scripts/serve_ada_2x_docker.sh` on 2x RTX 6000 Ada and record TP=2 vs DFlash-2 tok/s | `✅ test(ada): record dual RTX 6000 Ada serving benchmarks`
+- [x] Fix Colab notebook Cell 1 auto-clone before importing `pilot_kit` | `🐛 bug(notebook): auto-clone repo in first Colab cell before importing pilot_kit`
+- [x] Add NVIDIA Run:ai Workspace appendix (`runai/Dockerfile` with vLLM + `code-server` + Nginx `:8888` + `dcode`, YAML/CLI templates, EN/KO guide, and offline validation tests) | `✨ feat(runai): add vLLM + VS Code + Nginx Run:ai workspace template`
+- [ ] Build & submit `runai/workspace-template.yaml` on internal 2x RTX 6000 Ada Run:ai cluster and record TP=2 + DFlash-2 & `dcode` results | `✅ test(runai): record dual RTX 6000 Ada Run:ai workspace results`
