@@ -24,6 +24,9 @@ def clean_env(monkeypatch):
         "LLM_MODEL",
         "LLM_TIMEOUT",
         "LLM_ENABLE_THINKING",
+        "VLLM_BASE_URL",
+        "VLLM_API_KEY",
+        "VLLM_MODEL",
         "NVIDIA_API_KEY",
         "NVIDIA_BASE_URL",
     ):
@@ -31,16 +34,30 @@ def clean_env(monkeypatch):
     monkeypatch.setattr(llm, "load_env", lambda: None)
     monkeypatch.setattr(llm, "chatgpt_signed_in", lambda: False)
     monkeypatch.setattr(llm, "ChatNVIDIA", Recorder)
+    monkeypatch.setattr(llm, "ChatOpenAI", Recorder)
 
 
-def test_provider_priority_order_is_openai_then_nim():
-    assert llm.PROVIDERS == ("openai", "nim")
+def test_provider_priority_order_is_vllm_openai_then_nim():
+    assert llm.PROVIDERS == ("vllm", "openai", "nim")
 
 
-def test_auto_provider_prefers_chatgpt_then_nim(monkeypatch):
+def test_auto_provider_prefers_vllm_chatgpt_then_nim(monkeypatch):
     assert llm.auto_provider() == "nim"
     monkeypatch.setattr(llm, "chatgpt_signed_in", lambda: True)
     assert llm.auto_provider() == "openai"
+    monkeypatch.setenv("VLLM_BASE_URL", "http://127.0.0.1:8000/v1")
+    assert llm.auto_provider() == "vllm"
+
+
+def test_vllm_passes_base_url_model_timeout_and_zero_retries(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "vllm")
+    monkeypatch.setenv("VLLM_BASE_URL", "http://127.0.0.1:8000/v1")
+    monkeypatch.setenv("VLLM_API_KEY", "not-needed")
+    kwargs = kwargs_of(llm.make_chat_model())
+    assert kwargs["model"] == "meta-models/Muse-Glimmer-1.5-30B"
+    assert kwargs["base_url"] == "http://127.0.0.1:8000/v1"
+    assert kwargs["timeout"] == 180.0
+    assert kwargs["max_retries"] == 0
 
 
 def test_explicit_provider_beats_the_automatic_choice(monkeypatch):

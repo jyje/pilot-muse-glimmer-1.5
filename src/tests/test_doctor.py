@@ -81,18 +81,33 @@ def test_env_section_checks_openai_and_nim_and_invalid_provider(monkeypatch, cap
     assert "n/a" in capsys.readouterr().out
 
 
-def test_product_section_skips_placeholder(capsys):
+def test_product_section_skips_when_vllm_not_configured(monkeypatch, capsys):
+    monkeypatch.delenv("VLLM_BASE_URL", raising=False)
+    monkeypatch.setattr(doctor, "find_dcode_binary", lambda: None)
     assert doctor.product_section() is True
     assert "[SKIP]" in capsys.readouterr().out
 
 
+def test_env_section_accepts_vllm_provider(monkeypatch, capsys):
+    monkeypatch.setenv("LLM_PROVIDER", "vllm")
+    monkeypatch.setenv("VLLM_BASE_URL", "http://127.0.0.1:8000/v1")
+    assert doctor.env_section("vllm") is True
+    out = capsys.readouterr().out
+    assert "[PASS] VLLM_BASE_URL configured" in out
+    assert "meta-models/Muse-Glimmer-1.5-30B" in out
+
+
 def test_llm_section_skips_unconfigured_providers(monkeypatch, capsys):
     monkeypatch.setattr(doctor, "chatgpt_signed_in", lambda: False)
+    monkeypatch.delenv("VLLM_BASE_URL", raising=False)
     monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
     monkeypatch.delenv("NVIDIA_BASE_URL", raising=False)
 
     assert doctor.llm_section("unknown") is True
     assert "invalid LLM_PROVIDER" in capsys.readouterr().out
+
+    assert doctor.llm_section("vllm") is True
+    assert "VLLM_BASE_URL is not set" in capsys.readouterr().out
 
     assert doctor.llm_section("openai") is True
     assert "not signed in" in capsys.readouterr().out

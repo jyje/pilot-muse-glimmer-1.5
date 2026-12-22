@@ -1,14 +1,13 @@
-"""Inference layer: one factory, two providers in priority order.
+"""Inference layer: one factory, three providers in priority order.
 
 Pick where the chat model runs with `LLM_PROVIDER`:
 
-1. `openai`  ChatGPT subscription through Codex OAuth (`langchain-openai`, experimental). It does
+1. `vllm`    Local or Colab OpenAI-compatible vLLM endpoint (`VLLM_BASE_URL`).
+2. `openai`  ChatGPT subscription through Codex OAuth (`langchain-openai`, experimental). It does
              not use `OPENAI_API_KEY`. Sign in once with `python -m pilot_kit.chatgpt_login`.
-2. `nim`     NVIDIA NIM through `langchain-nvidia-ai-endpoints` (hosted catalog or self-hosted).
+3. `nim`     NVIDIA NIM through `langchain-nvidia-ai-endpoints` (hosted catalog or self-hosted).
 
-With `LLM_PROVIDER` unset, the first provider that is configured wins, in that order. To add a
-third provider (for example a local OpenAI-compatible server), add a branch to `make_chat_model`,
-its default to `DEFAULT_MODELS`, and its name to `PROVIDERS`.
+With `LLM_PROVIDER` unset, the first configured provider wins, in that order.
 """
 
 from __future__ import annotations
@@ -21,17 +20,21 @@ from pathlib import Path
 
 from langchain_core.language_models import BaseChatModel
 from langchain_nvidia_ai_endpoints import ChatNVIDIA
+from langchain_openai import ChatOpenAI
 from langchain_openai.chatgpt_oauth import DEFAULT_STORE_PATH
+from pydantic import SecretStr
 
 from pilot_kit.env import env_is_set, load_env
+from pilot_kit.vllm_gateway import DEFAULT_VLLM_API_KEY, DEFAULT_VLLM_BASE_URL, DEFAULT_VLLM_MODEL
 
-PROVIDERS = ("openai", "nim")  # priority order
+PROVIDERS = ("vllm", "openai", "nim")  # priority order
 
 DEFAULT_MODELS = {
+    "vllm": DEFAULT_VLLM_MODEL,
     "openai": "gpt-5.5",
     "nim": "nvidia/nemotron-3.5-lightning-30b-a3b",
 }
-# Hosted NIM calls took 6-160 s in testing, so the 60 s client default is too tight.
+# Hosted NIM and cold-start local vLLM calls can exceed the 60 s client default.
 DEFAULT_TIMEOUT_SECONDS = 180.0
 
 
@@ -106,8 +109,10 @@ def chatgpt_signed_in() -> bool:
 
 
 def auto_provider() -> str:
-    """First configured provider in priority order: ChatGPT sign-in, then NVIDIA."""
+    """First configured provider in priority order: vLLM, ChatGPT sign-in, then NVIDIA."""
     load_env()
+    if os.getenv("VLLM_BASE_URL"):
+        return "vllm"
     if chatgpt_signed_in():
         return "openai"
     return "nim"
@@ -120,6 +125,8 @@ def provider_name() -> str:
 
 def model_name(provider: str | None = None) -> str:
     provider = provider or provider_name()
+    if provider == "vllm":
+        return os.getenv("LLM_MODEL") or os.getenv("VLLM_MODEL") or DEFAULT_MODELS["vllm"]
     return os.getenv("LLM_MODEL") or DEFAULT_MODELS.get(provider, "")
 
 
@@ -142,6 +149,18 @@ def make_chat_model(*, provider: str | None = None, model: str | None = None) ->
     if provider not in PROVIDERS:
         raise ValueError(f"LLM_PROVIDER must be one of {PROVIDERS}, got {provider!r}")
     model = model or model_name(provider)
+
+    if provider == "vllm":
+        base_url = (os.getenv("VLLM_BASE_URL") or DEFAULT_VLLM_BASE_URL).strip()
+        api_key = (os.getenv("VLLM_API_KEY") or DEFAULT_VLLM_API_KEY).strip()
+        # max_retries=0: pilot_kit.retry.with_retries is the only retry owner.
+        return ChatOpenAI(
+            model=model,
+            base_url=base_url,
+            api_key=SecretStr(api_key),
+            timeout=timeout_seconds(),
+            max_retries=0,
+        )
 
     if provider == "openai":
         if not chatgpt_signed_in():

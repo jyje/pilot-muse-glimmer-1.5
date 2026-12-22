@@ -1,8 +1,6 @@
-"""Diagnostics: environment and the chat model backend.
+"""Diagnostics: environment, vLLM serving endpoint, DeepAgents CLI, and chat model backend.
 
 Usage: uv run python doctor.py
-
-Add a section for your own product's API here (see `product_section`) as soon as the pilot has one.
 """
 
 from __future__ import annotations
@@ -13,6 +11,7 @@ import sys
 
 from langchain_core.messages import HumanMessage
 
+from pilot_kit.deepagents_config import DEFAULT_CONFIG_PATH, find_dcode_binary
 from pilot_kit.env import env_is_set, load_env
 from pilot_kit.llm import (
     PROVIDERS,
@@ -24,6 +23,7 @@ from pilot_kit.llm import (
     provider_name,
 )
 from pilot_kit.retry import with_retries
+from pilot_kit.vllm_gateway import HttpVLLMGateway, vllm_base_url, vllm_model_name
 
 load_env()
 # Keep LangSmith out of diagnostics runs.
@@ -53,7 +53,10 @@ def env_section(provider: str) -> bool:
         provider in PROVIDERS,
         f"value: {provider}" + ("" if os.getenv("LLM_PROVIDER") else " (auto: first configured)"),
     )
-    if provider == "openai":
+    if provider == "vllm":
+        base_url = os.getenv("VLLM_BASE_URL") or vllm_base_url()
+        ok &= check("VLLM_BASE_URL configured", bool(base_url), base_url)
+    elif provider == "openai":
         signed_in = chatgpt_signed_in()
         ok &= check(
             "Signed in to ChatGPT (no OPENAI_API_KEY needed)",
@@ -73,16 +76,45 @@ def env_section(provider: str) -> bool:
 
 
 def product_section() -> bool:
-    """Replace with a live call to your product's API, skipped when its key is not set."""
-    section("2. Your product")
-    skip("Live call", "not implemented yet: add one call to your product's API here")
-    return True
+    """Check vLLM server health and LangChain DeepAgents CLI (`dcode`) readiness."""
+    section("2. vLLM & DeepAgents CLI")
+    dcode_path = find_dcode_binary()
+    if dcode_path:
+        check("DeepAgents CLI (dcode) binary", True, dcode_path)
+    else:
+        skip("DeepAgents CLI (dcode) binary", "not installed (pip install deepagents-code)")
+
+    if DEFAULT_CONFIG_PATH.is_file():
+        check("DeepAgents config", True, str(DEFAULT_CONFIG_PATH))
+    else:
+        skip(
+            "DeepAgents config",
+            f"missing ({DEFAULT_CONFIG_PATH}); run case02_deepagents_harness --write-config",
+        )
+
+    if not os.getenv("VLLM_BASE_URL"):
+        skip("vLLM /health probe", "VLLM_BASE_URL is not set")
+        return True
+
+    gateway = HttpVLLMGateway(base_url=vllm_base_url(), default_model=vllm_model_name())
+    healthy = gateway.health()
+    if not healthy:
+        return check("vLLM /health probe", False, f"unreachable at {gateway.base_url}")
+
+    try:
+        models = gateway.list_models()
+    except Exception as exc:  # noqa: BLE001 - diagnostics report every failure kind
+        return check("vLLM /v1/models", False, f"{type(exc).__name__}: {exc}")
+    return check("vLLM /health & /v1/models", True, f"models: {', '.join(models) or '(empty)'}")
 
 
 def llm_section(provider: str) -> bool:
     section("3. Chat model backend")
     if provider not in PROVIDERS:
         skip("Basic inference", "invalid LLM_PROVIDER")
+        return True
+    if provider == "vllm" and not os.getenv("VLLM_BASE_URL"):
+        skip("Basic inference", "VLLM_BASE_URL is not set")
         return True
     if provider == "openai" and not chatgpt_signed_in():
         skip("Basic inference", "not signed in to ChatGPT")
