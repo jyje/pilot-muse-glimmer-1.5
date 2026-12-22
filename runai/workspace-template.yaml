@@ -1,0 +1,97 @@
+# NVIDIA Run:ai Interactive Workspace Template
+# Target: 2x NVIDIA RTX 6000 Ada (96 GB total, PCIe No-NVLink)
+# Stack:  vLLM (Muse Glimmer 1.5 30B) + VS Code Web (code-server) + Nginx (:8888) + DeepAgents CLI (dcode)
+#
+# Customize before submitting:
+#   - metadata.namespace : runai-<your-project>
+#   - image              : your internal registry tag built from runai/Dockerfile
+#   - pvc claimNames     : shared Hugging Face cache PVC & user workspace PVC
+#   - nodeAffinity       : adjust label key/value to your cluster's RTX 6000 Ada node pool
+
+apiVersion: run.ai/v2beta1
+kind: Workspace
+metadata:
+  name: muse-glimmer-15-dev
+  namespace: runai-my-project
+spec:
+  compute:
+    gpu:
+      devices: 2
+    # Required for TP=2 PyTorch/NCCL shared memory (prevents Bus error on No-NVLink PCIe nodes)
+    largeShmRequest: true
+  exposedUrls:
+    - container: 8888
+      toolType: vscode
+      toolName: "VS Code + vLLM Proxy"
+  template:
+    spec:
+      # Optional: pin to the RTX 6000 Ada node pool (verify label with `kubectl get nodes --show-labels`)
+      # nodeSelector:
+      #   nvidia.com/gpu.product: NVIDIA-RTX-6000-Ada-Generation
+      containers:
+        - name: muse-glimmer-workspace
+          image: registry.internal/ai/vllm-muse-glimmer-vscode:1.5
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8888
+              name: http-proxy
+          env:
+            - name: VLLM_MODEL
+              value: "meta-models/Muse-Glimmer-1.5-30B"
+            - name: VLLM_DRAFTER_MODEL
+              value: "meta-models/Muse-Glimmer-1.5-30B-assistant"
+            - name: VLLM_TP
+              value: "2"
+            - name: VLLM_KV_CACHE_DTYPE
+              value: "fp8"
+            - name: VLLM_MAX_MODEL_LEN
+              value: "131072"
+            - name: VLLM_GPU_MEM_UTIL
+              value: "0.90"
+            - name: VLLM_MAX_NUM_SEQS
+              value: "32"
+            - name: ENABLE_DFLASH
+              value: "1"
+            # Set to "1" if `nvidia-smi topo -m` reports SYS/NODE or TP=2 init hangs on your PCIe host
+            - name: DISABLE_P2P
+              value: "0"
+            - name: TEXT_ONLY
+              value: "0"
+            # Keep "none" only when Run:ai External URL enforces SSO/RBAC; use "password" + Secret otherwise
+            - name: CODE_SERVER_AUTH
+              value: "none"
+            - name: HF_HOME
+              value: "/cache/huggingface"
+            - name: WORKSPACE_DIR
+              value: "/workspace"
+            # Optional: inject HF_TOKEN or PASSWORD from Kubernetes/Run:ai Secrets
+            # - name: HF_TOKEN
+            #   valueFrom:
+            #     secretKeyRef:
+            #       name: hf-credentials
+            #       key: token
+          resources:
+            requests:
+              cpu: "8"
+              memory: "48Gi"
+            limits:
+              cpu: "16"
+              memory: "96Gi"
+          volumeMounts:
+            - name: dshm
+              mountPath: /dev/shm
+            - name: hf-cache
+              mountPath: /cache/huggingface
+            - name: workspace-pvc
+              mountPath: /workspace
+      volumes:
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 32Gi
+        - name: hf-cache
+          persistentVolumeClaim:
+            claimName: hf-model-cache-pvc
+        - name: workspace-pvc
+          persistentVolumeClaim:
+            claimName: dev-workspace-pvc
