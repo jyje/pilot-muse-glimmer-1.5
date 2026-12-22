@@ -1,76 +1,60 @@
 # AGENTS.md
 
-Context for AI coding agents (Claude Code, Codex, Hermes, Copilot). This repo came from the
-`template-pilot-ai-python` template. Scope and progress live in [`PLAN.md`](PLAN.md); the intent lives in
-[`GOAL.md`](GOAL.md). Read the `pilot-workflow` skill before you start.
+Context for AI coding agents (Claude Code, Codex, Antigravity, Copilot). This repo came from
+`jyje/template-pilot-ai-python`. Scope and progress live in [`PLAN.md`](PLAN.md); the intent lives
+in [`GOAL.md`](GOAL.md). Read `.claude/skills/pilot-workflow/SKILL.md` before starting major changes.
 
 ## Purpose
 
-<!-- One paragraph: what this pilot studies and why. -->
+Serve **Meta Muse Glimmer 1.5 (30B)** via vLLM with a hardware baseline of **2x NVIDIA RTX 6000 Ada
+(96 GB total, SM 8.9, PCIe Gen4 without NVLink)** and comparable **Google Colab** GPU runtimes
+(G4 96 GB, H100/A100 80 GB, L4 fallback), then run **LangChain DeepAgents CLI (`deepagents-code` /
+`dcode`)** inside Colab as the coding agent harness against the local OpenAI-compatible server.
 
 ## Structure
 
 ```
 .claude/skills/            skills (real files); .agents is a symlink to .claude
-  pilot-workflow/          how to run a pilot from this template, read it first
-  python-lint/             ruff, ty, pytest before any Python change is done
-  git-commit-helper/       commit message policy
-  centered-readme/         README hero block style
-docs/                      guides with Mermaid diagrams
-temp/                      gitignored private notes, never publish or commit
-scripts/init_pilot.py      renames the template into a pilot, then delete it
-src/                       uv app, Python 3.13
-  pilot_kit/               shared code: env, llm factory, retry, text, chatgpt_login, chatgpt_models
-  case01_hello/            example graph, replace it with the pilot's cases
-  notebooks/               executed verification notebooks
+docs/                      EN + KO technical guides with Mermaid diagrams
+scripts/                   host scripts for 2x RTX 6000 Ada (PCIe topo check, Docker/native vLLM)
+src/                       uv app, Python 3.12
+  pilot_kit/               env, llm factory (vllm/openai/nim), retry, vllm_profiles, vllm_gateway, deepagents_config
+  case01_vllm_serving/     profile CLI, FakeLLM-verifiable LangGraph, live vLLM /health + smoke runner
+  case02_deepagents_harness/ ~/.deepagents/config.toml generator and non-interactive `dcode -n` runner
+  notebooks/               Colab end-to-end notebook + offline retry verification notebook
   tests/                   offline pytest suite
-  doctor.py                environment and connectivity diagnostics
+  doctor.py                environment, vLLM endpoint, and DeepAgents CLI diagnostics
   langgraph.json           graphs for `langgraph dev`
 ```
 
 ## Commands (run in `src/`)
 
 ```bash
-uv sync                                  # add --extra deepagents --extra notebook --extra studio as needed
-uv run python doctor.py                  # env, chat model
-uv run pytest                            # offline unit tests
-uv run ruff check --fix . && uv run ruff format . && uv run ty check .   # python-lint skill
-uv run python -m case01_hello.main
-uv run python -m pilot_kit.chatgpt_login # once, for the ChatGPT provider
-uv run langgraph dev                     # needs --extra studio
+uv sync --python 3.12
+uv run python doctor.py
+uv run python -m case01_vllm_serving.main --list-profiles
+uv run python -m case01_vllm_serving.main --profile ada-2x-tp2 --mode docker --dflash
+uv run python -m case02_deepagents_harness.main --print-config
+uv run pytest
+uv run ruff check --fix . && uv run ruff format . && uv run ty check .
 ```
 
-## Environment (`.env` at the repo root, template in `.env.sample`)
+## Environment (`.env` at repo root, template in `.env.sample`)
 
 | Variable | Required | Notes |
 | --- | --- | --- |
-| `LLM_PROVIDER` | no | (1) `openai` ChatGPT subscription, (2) `nim` NVIDIA NIM. Unset picks the first configured |
-| `LLM_MODEL` | no | defaults: `gpt-5.5` (openai), `nvidia/nemotron-3.5-lightning-30b-a3b` (nim) |
-| `LLM_TIMEOUT` | no | seconds, default 180. Hosted NIM calls can take over a minute |
-| `LLM_ENABLE_THINKING` | no | `false` sends `enable_thinking: false` to NIM reasoning models |
-| `NVIDIA_API_KEY` | nim | https://build.nvidia.com |
-| `NVIDIA_BASE_URL` | no | self-hosted NIM |
+| `LLM_PROVIDER` | no | `vllm` (default when `VLLM_BASE_URL` is set), `openai`, or `nim` |
+| `VLLM_BASE_URL` | vllm | OpenAI-compatible vLLM base URL, e.g. `http://127.0.0.1:8000/v1` |
+| `VLLM_MODEL` | no | default `meta-models/Muse-Glimmer-1.5-30B` |
+| `VLLM_API_KEY` | vllm | non-empty placeholder for local vLLM & `dcode` (`not-needed`) |
+| `SERVING_PROFILE` | no | `ada-2x-tp2`, `ada-2x-pp2`, `colab-g4-nvfp4`, `colab-h100-80gb`, `colab-a100-80gb`, `colab-l4-gguf` |
+| `HF_TOKEN` | no | optional Hugging Face token; never print or commit |
 
 ## Conventions
 
-- Source code, comments, `AGENTS.md`, `PLAN.md`, and `docs/` are English. The README and each `docs/`
-  page have translated twins, always in this order: English (default), Korean (`-ko`), Japanese
-  (`-ja`), Simplified Chinese (`-zh-CN`). Edit English first, then the twins, in the main session.
-- Keep the README short and visual. Put detail and Mermaid diagrams in `docs/`.
-- Code and tests must pass `ruff check --fix`, `ruff format`, `ty check`, and `pytest`. Suppress a
-  finding only with the exact rule and a reason.
-- Reach the vendor only through a gateway class typed as a `Protocol`, so tests can swap in a fake.
-- Retry the chat model call only, never a whole graph or agent run (a replay calls the vendor again).
-  `pilot_kit.retry` is the only retry owner: keep vendor SDK retries at zero (`max_retries=0`).
-- Model names are account specific. Find them with `python -m pilot_kit.chatgpt_models`, and keep
-  account-specific names out of public docs. A model listed in the NIM catalog can still return
-  `410 Gone`: call it before relying on it.
-- The `openai` provider uses ChatGPT OAuth, never `OPENAI_API_KEY`. It is experimental and unofficial,
-  so keep the terms warning. Never read or copy `~/.codex/auth.json`.
-- The `.env` file is gitignored. Never print, log, or commit key values.
-- Related repos are often already checked out locally (for example under `~/repo/<owner>`): read them there, never clone them.
-- Simple, long-running work goes to the background. Do multilingual work in the main session. Use
-  subagents only for a genuinely clean context, such as an independent code review.
-- Commits follow `.claude/skills/git-commit-helper/SKILL.md`. One `PLAN.md` item is one commit. Never
-  commit or push without explicit approval, and never put session IDs, session URLs, or co-author
-  trailers in a commit.
+- Code and tests must pass `ruff check`, `ruff format --check`, `ty check`, and `pytest`.
+- Reach vLLM only through `VLLMGateway` (`Protocol`) so tests inject offline fakes.
+- `pilot_kit.retry` is the sole retry owner: keep vendor SDK retries at `max_retries=0`.
+- Keep starter/unexecuted GPU notebooks as `metadata.pilot.kind: "example"` with at least one
+  `offline`-tagged cell so CI verifies them without a GPU.
+- Never commit or push without explicit user approval, and follow `.claude/skills/git-commit-helper/SKILL.md`.
